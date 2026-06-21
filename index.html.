@@ -1,1 +1,424 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>모여라 카풀 - 대학생 통학 카풀 매칭 서비스</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-slate-50 font-sans text-slate-800 antialiased min-h-screen flex flex-col">
 
+    <header class="bg-red-700 text-white shadow-md sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i class="fa-solid fa-car-side text-2xl text-red-200"></i>
+                <span class="font-bold text-xl tracking-tight">모여라 카풀</span>
+            </div>
+            <div id="userInfo" class="hidden items-center space-x-3 text-sm">
+                <span class="bg-red-800 px-3 py-1 rounded-full text-red-100 font-medium">
+                    <i class="fa-solid fa-user-graduate mr-1"></i> <span id="userDisplay">2026131259님</span>
+                </span>
+                <button onclick="logout()" class="text-red-200 hover:text-white transition cursor-pointer">로그아웃</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 py-8">
+        
+        <section id="authSection" class="max-w-md mx-auto bg-white rounded-2xl shadow-xl border border-slate-100 p-8 my-12">
+            <div class="text-center mb-8">
+                <h2 class="text-2xl font-bold text-slate-900 mb-2">고려대 학생들을 위한 안전한 카풀</h2>
+                <p class="text-slate-500 text-sm">학교 이메일(@korea.ac.kr) 인증을 통해 시작하세요.</p>
+            </div>
+
+            <div id="emailFormStep">
+                <div class="mb-4">
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">학교 이메일</label>
+                    <div class="flex space-x-2">
+                        <input type="email" id="emailInput" placeholder="example@korea.ac.kr" class="flex-grow border border-slate-300 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-red-600 focus:ring-1 focus:ring-red-600">
+                        <button onclick="sendAuthCode()" class="bg-red-700 hover:bg-red-800 text-white px-4 py-3 rounded-xl text-sm font-medium transition cursor-pointer whitespace-nowrap">인증번호 발송</button>
+                    </div>
+                    <p id="emailError" class="text-red-600 text-xs mt-1 hidden">올바른 학교 도메인(@korea.ac.kr) 이메일을 입력해주세요.</p>
+                </div>
+
+                <div id="codeField" class="mb-6 hidden">
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">인증번호 입력</label>
+                    <div class="flex space-x-2">
+                        <input type="text" id="codeInput" placeholder="6자리 숫자 입력 (예: 123456)" class="flex-grow border border-slate-300 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-red-600 focus:ring-1 focus:ring-red-600">
+                        <button onclick="verifyCode()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-3 rounded-xl text-sm font-medium transition cursor-pointer whitespace-nowrap">확인</button>
+                    </div>
+                    <p id="codeError" class="text-red-600 text-xs mt-1 hidden">인증번호가 일치하지 않습니다. (힌트: 123456)</p>
+                </div>
+            </div>
+
+            <div id="registerFormStep" class="hidden">
+                <div class="mb-4">
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">학번 (ID)</label>
+                    <input type="text" id="studentIdInput" placeholder="예: 2026131259" class="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-red-600 focus:ring-1 focus:ring-red-600">
+                </div>
+                <div class="mb-6">
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">비밀번호</label>
+                    <input type="password" id="passwordInput" placeholder="비밀번호 설정" class="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-red-600 focus:ring-1 focus:ring-red-600">
+                </div>
+                <button onclick="completeRegister()" class="w-full bg-red-700 hover:bg-red-800 text-white py-3.5 rounded-xl font-semibold transition shadow-md shadow-red-700/20 cursor-pointer">가입 및 로그인 완료</button>
+            </div>
+        </section>
+
+        <div id="mainServiceSection" class="hidden space-y-8">
+            
+            <div class="bg-gradient-to-r from-red-800 to-red-600 rounded-2xl p-6 md:p-8 text-white shadow-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <h2 class="text-xl md:text-2xl font-bold mb-1">오늘도 셔틀버스가 꽉 찼나요? 🚌</h2>
+                    <p class="text-red-100 text-sm">비슷한 경로의 학우들과 함께 편안하고 합리적으로 통학하세요.</p>
+                </div>
+                <button onclick="toggleModal(true)" class="bg-white text-red-800 hover:bg-red-50 py-3 px-5 rounded-xl font-bold text-sm shadow-md transition transform hover:-translate-y-0.5 cursor-pointer flex items-center space-x-2">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>카풀 방 만들기</span>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-1 bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm h-fit">
+                    <div class="flex justify-between items-center mb-4 pb-2 border-b border-slate-100">
+                        <h3 class="font-bold text-slate-900 flex items-center"><i class="fa-solid fa-sliders text-slate-500 mr-2"></i>조건 필터링</h3>
+                        <button onclick="resetFilters()" class="text-xs text-slate-400 hover:text-red-600 transition cursor-pointer">초기화</button>
+                    </div>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">출발지 선택</label>
+                            <select id="filterStart" onchange="applyFilters()" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-slate-50 focus:outline-none focus:border-red-600">
+                                <option value="all">전체 출발지</option>
+                                <option value="강남역">강남역</option>
+                                <option value="신촌역">신촌역</option>
+                                <option value="잠실역">잠실역</option>
+                                <option value="일산">일산 (정발산역)</option>
+                                <option value="분당">분당 (정자역)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">상태 보기</label>
+                            <label class="flex items-center space-x-2 text-sm text-slate-600 cursor-pointer">
+                                <input type="checkbox" id="filterAvailable" onchange="applyFilters()" class="rounded text-red-600 focus:ring-red-500 w-4 h-4" checked>
+                                <span>마감되지 않은 방만 보기</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-2 space-y-4">
+                    <div class="flex justify-between items-center">
+                        <h3 class="font-bold text-lg text-slate-900">실시간 카풀 목록</h3>
+                        <span id="totalRoomsCount" class="text-xs bg-slate-200 text-slate-700 px-2.5 py-1 rounded-full font-semibold">총 3개</span>
+                    </div>
+
+                    <div id="carpoolListContainer" class="space-y-4">
+                        </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="createModal" class="fixed inset-0 z-50 overflow-y-auto hidden">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" onclick="toggleModal(false)"></div>
+            
+            <div class="bg-white rounded-2xl overflow-hidden shadow-2xl max-w-lg w-full z-10 border border-slate-100 transform transition-all p-6">
+                <div class="flex justify-between items-center mb-6 pb-2 border-b border-slate-100">
+                    <h3 class="text-xl font-bold text-slate-900 flex items-center">
+                        <i class="fa-solid fa-square-plus text-red-700 mr-2"></i>카풀 방 개설하기
+                    </h3>
+                    <button onclick="toggleModal(false)" class="text-slate-400 hover:text-slate-600 text-lg cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+
+                <form id="createRoomForm" onsubmit="createNewRoom(event)" class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">출발지 거점</label>
+                            <select id="roomStart" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-red-600" required>
+                                <option value="강남역">강남역</option>
+                                <option value="신촌역">신촌역</option>
+                                <option value="잠실역">잠실역</option>
+                                <option value="일산">일산 (정발산역)</option>
+                                <option value="분당">분당 (정자역)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">목적지 캠퍼스</label>
+                            <select id="roomEnd" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-red-600" required>
+                                <option value="안암캠퍼스 (본교)">안암캠퍼스 (본교)</option>
+                                <option value="세종캠퍼스">세종캠퍼스</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-100 rounded-xl p-3 border border-slate-200 flex items-center justify-between text-xs text-slate-600">
+                        <span class="flex items-center"><i class="fa-solid fa-map-location-dot text-red-600 mr-2 text-sm"></i> 카카오 맵 API 경로 자동 연동 연산 완료</span>
+                        <span class="font-semibold text-slate-800">예상 소요 약 35분</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">출발 날짜</label>
+                            <input type="date" id="roomDate" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-red-600" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">출발 시간</label>
+                            <input type="time" id="roomTime" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-red-600" required>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">탑승 제한 인원: <span id="capacityVal" class="text-red-700 font-bold">3</span>명</label>
+                        <input type="range" id="roomCapacity" min="1" max="4" value="3" oninput="document.getElementById('capacityVal').innerText=this.value" class="w-full accent-red-700 cursor-pointer">
+                        <div class="flex justify-between text-slate-400 text-xxs px-1 mt-1">
+                            <span>1명</span><span>2명</span><span>3명</span><span>4명</span>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 flex space-x-2">
+                        <button type="button" onclick="toggleModal(false)" class="w-1/3 bg-slate-100 hover:bg-slate-200 text-slate-700 py-3 rounded-xl font-medium transition cursor-pointer">취소</button>
+                        <button type="submit" class="w-2/3 bg-red-700 hover:bg-red-800 text-white py-3 rounded-xl font-bold transition shadow-md shadow-red-700/10 cursor-pointer">개설 완료</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <footer class="bg-slate-900 text-slate-400 text-center py-6 text-xs mt-12 border-t border-slate-800">
+        <p>© 2026 모여라 카풀 프로젝트. All Rights Reserved. 개발대체인증용 프로토타입 v1.0</p>
+    </footer>
+
+    <script>
+        // --- Mock State & Initial Mock DB Data ---
+        let currentUser = null;
+        let carpoolRooms = [
+            { id: 1, host: '2022110234', start: '강남역', end: '안암캠퍼스 (본교)', date: '2026-06-22', time: '08:15', capacity: 4, joined: ['2022110234', '2023140121'], status: 'available' },
+            { id: 2, host: '2021130988', start: '잠실역', end: '안암캠퍼스 (본교)', date: '2026-06-22', time: '08:30', capacity: 3, joined: ['2021130988', '2024120199', '2025110544'], status: 'full' },
+            { id: 3, host: '2024150821', start: '일산', end: '안암캠퍼스 (본교)', date: '2026-06-23', time: '07:50', capacity: 3, joined: ['2024150821'], status: 'available' }
+        ];
+
+        // --- Date Init Input to Tomorrow ---
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        document.getElementById('roomDate').value = tomorrow.toISOString().split('T')[0];
+        document.getElementById('roomTime').value = "08:00";
+
+        // --- 1. Authentic & Validation Flow ---
+        function sendAuthCode() {
+            const email = document.getElementById('emailInput').value.trim();
+            if(!email.endsWith('@korea.ac.kr')) {
+                document.getElementById('emailError').classList.remove('hidden');
+                return;
+            }
+            document.getElementById('emailError').classList.add('hidden');
+            alert("입력하신 이메일로 인증번호 6자리가 발송되었습니다!\n(테스트용 패스코드: 123456)");
+            document.getElementById('codeField').classList.remove('hidden');
+        }
+
+        function verifyCode() {
+            const code = document.getElementById('codeInput').value.trim();
+            if(code !== '123456') {
+                document.getElementById('codeError').classList.remove('hidden');
+                return;
+            }
+            document.getElementById('codeError').classList.add('hidden');
+            document.getElementById('emailFormStep').classList.add('hidden');
+            document.getElementById('registerFormStep').classList.remove('hidden');
+        }
+
+        function completeRegister() {
+            const studentId = document.getElementById('studentIdInput').value.trim();
+            const pw = document.getElementById('passwordInput').value;
+            
+            if(!studentId || !pw) {
+                alert("학번과 비밀번호를 모두 구성해 주세요.");
+                return;
+            }
+            
+            // Set User Session Context (JWT Simulation)
+            currentUser = studentId;
+            document.getElementById('userDisplay').innerText = `${currentUser}님`;
+            
+            // Toggle Display Views
+            document.getElementById('authSection').classList.add('hidden');
+            document.getElementById('userInfo').classList.remove('hidden');
+            document.getElementById('userInfo').classList.add('flex');
+            document.getElementById('mainServiceSection').classList.remove('hidden');
+            
+            renderRooms();
+        }
+
+        function logout() {
+            currentUser = null;
+            document.getElementById('authSection').classList.remove('hidden');
+            document.getElementById('userInfo').classList.add('hidden');
+            document.getElementById('userInfo').classList.remove('flex');
+            document.getElementById('mainServiceSection').classList.add('hidden');
+            
+            // Reset state
+            document.getElementById('emailFormStep').classList.remove('hidden');
+            document.getElementById('registerFormStep').classList.add('hidden');
+            document.getElementById('codeField').classList.add('hidden');
+            document.getElementById('emailInput').value = '';
+            document.getElementById('codeInput').value = '';
+            document.getElementById('studentIdInput').value = '';
+            document.getElementById('passwordInput').value = '';
+        }
+
+        // --- 2. Main Service Actions (Modal & Create & Join) ---
+        function toggleModal(show) {
+            const modal = document.getElementById('createModal');
+            if(show) modal.classList.remove('hidden');
+            else modal.classList.add('hidden');
+        }
+
+        function createNewRoom(e) {
+            e.preventDefault();
+            const start = document.getElementById('roomStart').value;
+            const end = document.getElementById('roomEnd').value;
+            const date = document.getElementById('roomDate').value;
+            const time = document.getElementById('roomTime').value;
+            const capacity = parseInt(document.getElementById('roomCapacity').value);
+
+            const newRoom = {
+                id: carpoolRooms.length + 1,
+                host: currentUser,
+                start,
+                end,
+                date,
+                time,
+                capacity,
+                joined: [currentUser],
+                status: 'available'
+            };
+
+            carpoolRooms.unshift(newRoom); // Add to beginning of mock DB
+            toggleModal(false);
+            renderRooms();
+            alert("카풀 매칭 방이 정상적으로 개설되었습니다!");
+        }
+
+        function toggleJoin(roomId) {
+            const room = carpoolRooms.find(r => r.id === roomId);
+            if(!room) return;
+
+            const userIndex = room.joined.indexOf(currentUser);
+            if(userIndex > -1) {
+                // Cancel participation (unless host)
+                if(room.host === currentUser) {
+                    alert("방장은 참여를 취소할 수 없습니다. (방 유지 필수)");
+                    return;
+                }
+                room.joined.splice(userIndex, 1);
+                room.status = 'available';
+            } else {
+                // Join room
+                if(room.joined.length >= room.capacity) {
+                    alert("정원이 초과하여 탑승할 수 없습니다.");
+                    return;
+                }
+                room.joined.push(currentUser);
+                if(room.joined.length === room.capacity) {
+                    room.status = 'full';
+                }
+            }
+            renderRooms();
+        }
+
+        // --- 3. Filter & Dynamic Render Architecture ---
+        function resetFilters() {
+            document.getElementById('filterStart').value = 'all';
+            document.getElementById('filterAvailable').checked = false;
+            renderRooms();
+        }
+
+        function applyFilters() {
+            renderRooms();
+        }
+
+        function renderRooms() {
+            const filterStart = document.getElementById('filterStart').value;
+            const filterAvailable = document.getElementById('filterAvailable').checked;
+            const container = document.getElementById('carpoolListContainer');
+            
+            container.innerHTML = '';
+            
+            // Filtering Database arrays
+            let filtered = carpoolRooms.filter(room => {
+                if(filterStart !== 'all' && room.start !== filterStart) return false;
+                if(filterAvailable && room.status === 'full') return false;
+                return true;
+            });
+
+            document.getElementById('totalRoomsCount').innerText = `총 ${filtered.length}개`;
+
+            if(filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white border border-dashed border-slate-300 rounded-2xl p-8 text-center text-slate-400 text-sm">
+                        <i class="fa-solid fa-folder-open text-2xl mb-2 text-slate-300"></i><br>조건에 맞는 카풀 방이 없습니다. 새 매칭을 직접 만들어보세요!
+                    </div>`;
+                return;
+            }
+
+            filtered.forEach(room => {
+                const isHost = room.host === currentUser;
+                const isJoined = room.joined.includes(currentUser);
+                const currentCount = room.joined.length;
+                
+                let btnClass = "";
+                let btnText = "";
+                
+                if (isHost) {
+                    btnClass = "bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed";
+                    btnText = "내가 개설함";
+                } else if (isJoined) {
+                    btnClass = "bg-amber-500 hover:bg-amber-600 text-white shadow-sm";
+                    btnText = "탑승 취소하기";
+                } else if (room.status === 'full') {
+                    btnClass = "bg-slate-200 text-slate-400 cursor-not-allowed";
+                    btnText = "매칭 마감";
+                } else {
+                    btnClass = "bg-red-700 hover:bg-red-800 text-white shadow-sm";
+                    btnText = "탑승 신청하기";
+                }
+
+                const card = document.createElement('div');
+                card.className = `bg-white border ${isJoined && !isHost ? 'border-amber-400 ring-2 ring-amber-400/10' : 'border-slate-200/80'} rounded-2xl p-5 shadow-xs hover:shadow-md transition duration-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4`;
+                card.innerHTML = `
+                    <div class="space-y-2.5 w-full sm:w-auto">
+                        <div class="flex items-center space-x-2">
+                            <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">${room.date}</span>
+                            <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-red-50 text-red-700 border border-red-100"><i class="fa-regular fa-clock mr-1"></i>${room.time} 출발</span>
+                            ${room.status === 'full' ? '<span class="text-xs bg-slate-500 text-white px-2 py-0.5 rounded font-medium">마감</span>' : '<span class="text-xs bg-green-600 text-white px-2 py-0.5 rounded font-medium">모집중</span>'}
+                        </div>
+                        <div class="flex items-center text-slate-900 font-bold text-base">
+                            <span class="text-slate-500 font-medium mr-1 text-sm">출발:</span> <span class="text-red-700">${room.start}</span>
+                            <i class="fa-solid fa-arrow-right text-xs mx-3 text-slate-400"></i>
+                            <span class="text-slate-500 font-medium mr-1 text-sm">도착:</span> <span>${room.end}</span>
+                        </div>
+                        <div class="text-xs text-slate-500 flex items-center space-x-3">
+                            <span><i class="fa-solid fa-user-crown text-amber-500 mr-1"></i>방장: ${room.host.substring(0,4)}***</span>
+                            <span class="flex items-center">
+                                <i class="fa-solid fa-users mr-1.5 text-slate-400"></i> 
+                                탑승 인원: <b class="text-slate-800 ml-1">${currentCount} / ${room.capacity}명</b>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="w-full sm:w-auto text-right flex sm:flex-col justify-between sm:justify-center items-center gap-2 border-t sm:border-t-0 pt-3 sm:pt-0 border-slate-100">
+                        <div class="flex space-x-1 mb-1 hidden sm:flex">
+                            ${Array.from({length: room.capacity}).map((_, i) => `
+                                <span class="w-2 h-2 rounded-full ${i < currentCount ? 'bg-red-600' : 'bg-slate-200'}"></span>
+                            `).join('')}
+                        </div>
+                        <button onclick="toggleJoin(${room.id})" class="w-full sm:w-32 py-2.5 rounded-xl font-bold text-xs transition cursor-pointer ${btnClass}">
+                            ${btnText}
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+    </script>
+</body>
+</html>
